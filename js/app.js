@@ -265,7 +265,11 @@ function nestToFace() {
   setTimeout(() => g.remove(), T + 50);
 }
 
+function renderFace() {
+  $('face').innerHTML = [['jewish', 'Jewish hour'], ['clock', 'Your time']].map(([k, t]) => `<button type="button" data-face="${k}" class="${(prefs.face || 'jewish') === k ? 'on' : ''}">${t}</button>`).join('');
+}
 function renderVer() {
+  renderFace();
   $('ver').innerHTML = [['clean', 'Clean'], ['detailed', 'Detailed']].map(([k, t]) => `<button type="button" data-ver="${k}" class="${prefs.view === k ? 'on' : ''}">${t}</button>`).join('');
 }
 
@@ -400,8 +404,15 @@ function updateDay(now) {
   updateDial($('dial'), now, jd, h, next ? next.key + next.part : '', live);
   const ht = hourTribe(h.hour);
   const { wd } = x;
-  $('centerBtn').innerHTML = live
-    ? `<span class="c-art">${art(ht.t.icon, 58)}</span><span class="c-big">${ordinal(h.hour)} hour</span><span class="c-line">of the ${h.isDay ? 'day' : 'night'} · the hour of ${ht.tribe}</span><span class="c-sub civil-now">(${fmt(now)})</span>`
+  // In the last hour before sunset, the middle says what begins at sunset.
+  const toSunset = jd.day.shkiah - now, nextName = wd === 5 ? 'Shabbos' : `The ${ordinal((wd + 1) % 7 + 1)} day`;
+  const dusk = live && toSunset > 0 && toSunset < 3600000 ? `<span class="c-dusk">${nextName} begins at ${fmt(jd.day.shkiah)}</span>` : '';
+  const clockFace = prefs.face === 'clock';
+  $('centerBtn').classList.toggle('clock-face', live && clockFace);
+  $('centerBtn').innerHTML = live && clockFace
+    ? `<span class="c-time">${fmt(now).replace(/\s?[AP]M$/i, '')}</span><span class="c-line">${ordinal(h.hour)} hour of the ${h.isDay ? 'day' : 'night'}</span><span class="c-sub">the hour of ${ht.tribe}</span>${dusk}`
+    : live
+    ? `<span class="c-art">${art(ht.t.icon, 58)}</span><span class="c-big">${ordinal(h.hour)} hour</span><span class="c-line">of the ${h.isDay ? 'day' : 'night'} · the hour of ${ht.tribe}</span>${dusk || `<span class="c-sub civil-now">(${fmt(now)})</span>`}`
     : `<span class="c-art">${art(x.jd.info.wd >= 0 ? ['light','firmament','plants','lights','fishbirds','man','candles'][wd] : 'globe', 58)}</span><span class="c-line">${WEEKDAYS[wd].en}</span><span class="c-sub">Tap an hour to step inside</span>`;
   if (live) {
     document.querySelectorAll('#zmanim .z').forEach((li) => {
@@ -757,6 +768,14 @@ async function locationOnLoad() {
   }
 }
 
+function initFace() {
+  $('face').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-face]');
+    if (!b || b.dataset.face === (prefs.face || 'jewish')) return;
+    prefs.face = b.dataset.face; store.set('prefs', prefs); track(`face-${prefs.face}`);
+    render();
+  });
+}
 function initVer() {
   $('ver').addEventListener('click', (e) => {
     const b = e.target.closest('[data-ver]');
@@ -846,6 +865,7 @@ function onChild(e) {
 initLocation();
 initSettings();
 initVer();
+initFace();
 $('dial').addEventListener('click', onChild);
 $('panel').addEventListener('click', onChild);
 document.addEventListener('click', (e) => {

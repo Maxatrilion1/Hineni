@@ -724,6 +724,10 @@ body[data-jstep="month"] #dial .rs.now, body[data-jstep="week"] #dial .rs.now { 
 
 .head-he { font-size: .8em; font-weight: 500; color: var(--muted); }
 
+/* Sunrise and sunset on the ring */
+.horizon.netz, .horizon.shkiah { stroke: var(--gold); stroke-width: 2.4; opacity: .95; }
+.horizon-t { font-size: 10.5px; font-weight: 700; fill: var(--sky-ink); dominant-baseline: central; }
+.next-day { font-size: 9.5px; font-weight: 700; fill: var(--sky-ink); dominant-baseline: central; letter-spacing: .02em; }
 /* Where the day ends: right at the sunset line */
 .horizon.edge { opacity: .7; stroke-width: 2; stroke: var(--gold); }
 .edge-l { font-size: 9.5px; font-weight: 600; fill: var(--sky-ink); opacity: .9; letter-spacing: .02em; }
@@ -808,3 +812,8 @@ body.journeying .clock { min-height: calc(100svh - 330px - env(safe-area-inset-b
 .a-above { grid-area: above; background: color-mix(in srgb, var(--gold) 18%, transparent); }
 .a-ahead { grid-area: ahead; } .a-left { grid-area: left; } .a-right { grid-area: right; } .a-behind { grid-area: behind; }
 .a-you { grid-area: you; place-items: center; background: none; color: var(--accent); }
+
+/* The middle of the clock: what begins at sunset, and the watch face */
+.c-dusk { margin: 3px auto 0; max-width: 11em; font-size: 11.5px; line-height: 1.25; font-weight: 700; color: var(--accent); }
+.c-time { font-size: clamp(44px, 14vw, 64px); font-weight: 600; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.center.clock-face .c-line { margin-top: 8px; font-weight: 600; }

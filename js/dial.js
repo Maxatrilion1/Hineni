@@ -1,4 +1,4 @@
-import { angleOf } from './zmanim.js';
+import { angleOf, dialGeom } from './zmanim.js';
 import { gematria } from './hebrew.js';
 import { TRIBES, hourMonth } from './lore.js';
 import { monthLore } from './hebrew.js';
@@ -43,44 +43,45 @@ export function buildDial(svg, jd, tz) {
 
   el('circle', { cx: C, cy: C, r: R_OUT + 6, class: 'face' }, svg);
 
-  // 24 sha'os zmaniyos: night on the bottom half (from shkiah at right), day on top (from netz at left).
+  // 24 sha'os zmaniyos at their real lengths: the day centred on midday at the top, the night round the bottom.
+  const G = dialGeom(jd);
   const segs = el('g', { class: 'segs' }, svg);
-  for (const [part, base] of [['n', 90], ['d', 270]]) {
+  for (const [part, base, w] of [['n', G.shkiah, G.nightW], ['d', G.netz, G.dayW]]) {
     for (let i = 0; i < 12; i++) {
-      const a1 = base + 15 * i, a2 = a1 + 15;
-      el('path', { d: sector(R_IN, R_OUT, a1, a2), class: `seg ${part === 'd' ? 'day' : 'night'}${i % 2 ? ' alt' : ''}`, 'data-seg': part + i, 'data-a': `${a1},${a2}`, role: 'button', 'aria-label': `${part === 'd' ? 'Day' : 'Night'} hour ${i + 1}` }, segs);
+      const a1 = base + w * i, a2 = a1 + w;
+      el('path', { d: sector(R_IN, R_OUT, a1, a2), class: `seg ${part === 'd' ? 'day' : 'night'}${i % 2 ? ' alt' : ''}`, 'data-seg': part + i, 'data-a': `${a1.toFixed(2)},${a2.toFixed(2)}`, role: 'button', 'aria-label': `${part === 'd' ? 'Day' : 'Night'} hour ${i + 1}` }, segs);
       // Thin band in the flag colors of the hour's tribe (Bamidbar Rabbah 2:7).
       const tribe = TRIBES[monthLore(hourMonth(i + 1).month).tribe];
       const k = tribe.flag.length;
       tribe.flag.forEach((c, j) => {
-        el('path', { d: sector(R_BAND, R_IN - 1, a1 + (15 * j) / k, a1 + (15 * (j + 1)) / k), fill: c, class: 'band', 'data-band': part + i }, segs);
+        el('path', { d: sector(R_BAND, R_IN - 1, a1 + (w * j) / k, a1 + (w * (j + 1)) / k), fill: c, class: 'band', 'data-band': part + i }, segs);
       });
-      // Numeral above, tribe name below, stacked upright so they fit at every angle.
-      const [x, y] = pt(R_NUM, a1 + 7.5);
-      const t = el('text', { x: f(x), y: f(y - 6), class: `num ${part === 'd' ? 'day' : 'night'}`, 'data-num': part + i }, segs);
+      // Numeral above, tribe name below, stacked upright; smaller when the hour is short.
+      const [x, y] = pt(R_NUM, a1 + w / 2), fit = Math.min(1, w / 13);
+      const t = el('text', { x: f(x), y: f(y - 6 * fit), class: `num ${part === 'd' ? 'day' : 'night'}`, 'data-num': part + i }, segs);
       t.textContent = gematria(i + 1).replace(/[׳״]/g, '');
-      const tn = el('text', { x: f(x), y: f(y + 7.5), class: `tname ${part === 'd' ? 'day' : 'night'}`, 'data-num': part + i }, segs);
+      const tn = el('text', { x: f(x), y: f(y + 7.5 * fit), class: `tname ${part === 'd' ? 'day' : 'night'}`, 'data-num': part + i }, segs);
       tn.textContent = TRIBES[monthLore(hourMonth(i + 1).month).tribe].he;
+      if (fit < 1) { t.style.fontSize = `${(15 * Math.max(0.65, fit)).toFixed(1)}px`; tn.style.fontSize = `${(8.6 * Math.max(0.7, fit)).toFixed(1)}px`; }
     }
   }
-  // Horizon: shkiah (right) and netz (left).
-  for (const a of [90, 270]) {
-    const [x1, y1] = pt(R_IN - 14, a), [x2, y2] = pt(R_OUT + (a === 90 ? 22 : 6), a);
-    el('line', { x1: f(x1), y1: f(y1), x2: f(x2), y2: f(y2), class: a === 90 ? 'horizon edge' : 'horizon' }, svg);
-  }
-  // At sunset one Jewish day ends and the next begins: say so, right at the line.
-  const wd = jd.info?.wd;
-  if (wd != null) {
-    const ord = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
-    const name = (d) => (d === 6 ? 'Shabbos' : `the ${ord(d + 1)} day`);
-    const arcPath = (a1, a2) => { const [x1, y1] = pt(R_OUT + 13, a1), [x2, y2] = pt(R_OUT + 13, a2); return `M${f(x1)} ${f(y1)}A${R_OUT + 13} ${R_OUT + 13} 0 0 1 ${f(x2)} ${f(y2)}`; };
-    const defs2 = svg.querySelector('defs');
-    el('path', { id: 'edgeEnd', d: arcPath(28, 87) }, defs2);
-    el('path', { id: 'edgeBegan', d: arcPath(93, 152) }, defs2);
-    const t1 = el('text', { class: 'edge-l' }, svg), p1 = el('textPath', { href: '#edgeEnd', startOffset: '100%', 'text-anchor': 'end' }, t1);
-    p1.textContent = `${name((wd + 1) % 7)} begins ▸`;
-    const t2 = el('text', { class: 'edge-l began' }, svg), p2 = el('textPath', { href: '#edgeBegan', startOffset: '0%' }, t2);
-    p2.textContent = `◂ ${name(wd)} began`;
+  // Sunrise and sunset: a clear line across the ring, with the time. At sunset this day ends and the next begins.
+  const hm = (t) => { const p = localHM(t, tz); return `${p.hour % 12 || 12}:${String(p.minute).padStart(2, '0')}`; };
+  for (const [a, t, cls] of [[G.netz, jd.day.netz, 'netz'], [G.shkiah, jd.day.shkiah, 'shkiah']]) {
+    const [x1, y1] = pt(R_IN - 12, a), [x2, y2] = pt(R_OUT + 9, a);
+    el('line', { x1: f(x1), y1: f(y1), x2: f(x2), y2: f(y2), class: `horizon ${cls}` }, svg);
+    // Written outward from the rim: starting at the rim on the right, ending at it on the left.
+    const sn = Math.sin((a * Math.PI) / 180), anchor = sn > 0.25 ? 'start' : sn < -0.25 ? 'end' : 'middle';
+    const [lx, ly] = pt(R_OUT + 12, a);
+    const lab = el('text', { x: f(lx), y: f(ly - (cls === 'shkiah' ? 6 : 0)), class: `horizon-t ${cls}`, 'text-anchor': anchor }, svg);
+    lab.textContent = cls === 'netz' ? `☀︎ ${hm(t)}` : `☾ ${hm(t)}`;
+    // Under the sunset time: the day that begins there.
+    const wd = jd.info?.wd;
+    if (cls === 'shkiah' && wd != null) {
+      const ord = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+      const next = el('text', { x: f(lx), y: f(ly + 7), class: 'next-day', 'text-anchor': anchor }, svg);
+      next.textContent = wd === 5 ? 'Shabbos ▸' : `${ord((wd + 1) % 7 + 1)} day ▸`;
+    }
   }
 
   // Civil clock, warped onto the Jewish hours.

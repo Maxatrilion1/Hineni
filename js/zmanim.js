@@ -153,8 +153,15 @@ export function hourOf(now, jd) {
   return { isDay, hour, minutes, chalakim, fraction: elapsed / 12, hourLenMin: len / 60000 };
 }
 
-/** Dial angle (deg, 0 = top, clockwise). Shkiah at right, chatzos laylah at bottom, netz at left, chatzos at top. */
+/** The day and the night drawn at their real lengths, with midday (chatzos) at the top and midnight at the bottom.
+ *  Angles in degrees, 0 = top, clockwise: the night runs from sunset (right of the top) round the bottom to sunrise. */
+export function dialGeom(jd) {
+  const dayLen = jd.day.shkiah - jd.day.netz, nightLen = jd.night.end - jd.night.start;
+  const dayArc = (360 * dayLen) / (dayLen + nightLen);
+  return { netz: 360 - dayArc / 2, shkiah: dayArc / 2, dayArc, nightArc: 360 - dayArc, dayW: dayArc / 12, nightW: (360 - dayArc) / 12 };
+}
 export function angleOf(t, jd) {
-  if (t < jd.day.netz) return 90 + (180 * (t - jd.night.start)) / (jd.night.end - jd.night.start);
-  return (270 + (180 * (t - jd.day.netz)) / (jd.day.shkiah - jd.day.netz)) % 360;
+  const g = dialGeom(jd);
+  if (t < jd.day.netz) return (g.shkiah + (g.nightArc * (t - jd.night.start)) / (jd.night.end - jd.night.start)) % 360;
+  return (g.netz + (g.dayArc * (t - jd.day.netz)) / (jd.day.shkiah - jd.day.netz)) % 360;
 }
