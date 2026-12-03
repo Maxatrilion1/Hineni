@@ -82,7 +82,7 @@ function compute(now, loc) {
   const dayNum = D.getDay() + 1;
   // At sunset this Jewish day ends and the next begins.
   const after = dayNum === 6 ? 'Shabbos begins' : dayNum === 7 ? 'the 1st day begins' : `the ${ord(dayNum + 1)} day begins`;
-  return { isDay, hour, frac, angle: angle % 360, tribe: TRIBES[hour - 1], hd, weekday: WEEKDAY_HE[D.getDay()], dayNum, sunset: day.shkiah, after, year: +String(new Intl.DateTimeFormat('en-u-ca-hebrew', { year: 'numeric' }).format(D)).replace(/\D/g, ''), hourEnd, next, minute: Math.min(60, Math.floor(frac * 60) + 1), minLeft: Math.round((hourEnd - now) / 60000) };
+  return { isDay, hour, frac, angle: angle % 360, tribe: TRIBES[hour - 1], hd, weekday: WEEKDAY_HE[D.getDay()], dayNum, sunset: day.shkiah, after, year: +String(new Intl.DateTimeFormat('en-u-ca-hebrew', { year: 'numeric' }).format(D)).replace(/\D/g, ''), hourEnd, next, hourMin: Math.round(len / 60000), minute: Math.min(60, Math.floor(frac * 60) + 1), minLeft: Math.round((hourEnd - now) / 60000) };
 }
 
 // ---------- Drawing (Scriptable) ----------
@@ -171,7 +171,7 @@ async function build() {
   if (family === 'accessoryRectangular') {
     const a = w.addText(`${ord(s.hour)} hour · the hour of ${s.tribe[0]}`); a.font = Font.boldSystemFont(14);
     const b2 = w.addText(`The ${ord(s.dayNum)} day · ${s.hd.he}`); b2.font = Font.systemFont(12);
-    const c2 = w.addText(`Minute ${s.minute} of 60`); c2.font = Font.systemFont(11);
+    const c2 = w.addText(`${s.hourMin}-minute hour · ${s.minLeft} min left`); c2.font = Font.systemFont(11);
     return w;
   }
   if (family === 'small') {
@@ -188,7 +188,7 @@ async function build() {
   const t2 = col.addText(`${ord(s.hour)} hour of the ${s.isDay ? 'day' : 'night'}`); t2.font = Font.boldSystemFont(17); t2.textColor = ink;
   const t3 = col.addText(`the hour of ${s.tribe[0]} ${s.tribe[1]}`); t3.font = Font.mediumSystemFont(13); t3.textColor = ink;
   col.addSpacer(6);
-  const t4 = col.addText(`Minute ${s.minute} of 60`); t4.font = Font.systemFont(12); t4.textColor = muted;
+  const t4 = col.addText(`${s.hourMin}-minute hour · ${s.minLeft} min left`); t4.font = Font.systemFont(12); t4.textColor = muted;
   const t5 = col.addText(sunsetLine); t5.font = Font.systemFont(12); t5.textColor = muted; t5.minimumScaleFactor = 0.7;
   if (family === 'large') {
     w.addSpacer(14);

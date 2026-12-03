@@ -236,7 +236,7 @@ export function worldView(x) {
   };
 }
 
-/** Inside one hour: a clock of its 60 minutes, with one hand. */
+/** Inside one hour: its real length on your clock, one tick per minute, with one hand. */
 export function hourView(x, sel) {
   const len = sel.isDay ? x.jd.day.hour : x.jd.night.hour;
   const a = (sel.isDay ? x.jd.day.netz : x.jd.night.start) + (sel.hour - 1) * len, b = a + len;
@@ -246,8 +246,10 @@ export function hourView(x, sel) {
   let s = DEFS + `<circle cx="${C}" cy="${C}" r="${R_OUT + 6}" class="face"/>`;
   s += `<path d="${sector(R_IN, R_OUT, 0, 359.99)}" class="hr ${tone}"/>`;
   if (frac) s += `<path d="${sector(R_IN, R_OUT, 0, Math.max(0.5, frac * 360))}" class="hr-fill ${tone}"/>`;
-  for (let m = 0; m < 60; m++) {
-    const big = m % 5 === 0, [x1, y1] = pt(R_OUT - (big ? 9 : 4), m * 6), [x2, y2] = pt(R_OUT - 1, m * 6);
+  // A seasonal hour is a twelfth of the day or the night, so its length changes: one tick for each of its real minutes.
+  const mins = Math.round(len / 60000);
+  for (let m = 0; m < mins; m++) {
+    const big = m % 5 === 0, ang = (m * 360) / mins, [x1, y1] = pt(R_OUT - (big ? 9 : 4), ang), [x2, y2] = pt(R_OUT - 1, ang);
     s += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" class="mtick ${tone}${big ? ' big' : ''}"/>`;
   }
   const k = T.flag.length, slices = k === 1 ? 1 : 24;
@@ -259,7 +261,7 @@ export function hourView(x, sel) {
   const step = (d) => ({ level: 'hour', focus: d > 0 ? b + 60000 : a - 60000 });
   return {
     title: `The ${ordinal(sel.hour)} hour of the ${sel.isDay ? 'day' : 'night'}: the hour of ${ht.tribe}`, live, marker: frac != null ? frac * 360 : null, svg: s,
-    center: centerHTML({ badge: T.icon, badgeSize: 54, big: T.he, line: `the hour of ${ht.tribe}`, sub: live ? `Minute ${Math.floor(frac * 60) + 1} of 60` : `${fmtT(x, a)}–${fmtT(x, b)}` }),
+    center: centerHTML({ badge: T.icon, badgeSize: 54, big: T.he, line: `the hour of ${ht.tribe}`, sub: live ? `${mins}-minute hour · ${Math.max(1, Math.ceil((b - x.now) / 60000))} min left` : `${fmtT(x, a)}–${fmtT(x, b)} · ${mins} min` }),
     panel: hourPanel(x, sel, ht, a, b, live),
     children: {}, prev: step(-1), next: step(1),
   };
@@ -376,14 +378,15 @@ function hourPanel(x, sel, ht, a, b, live) {
       <div><span>Letter</span><b class="he" lang="he">${L.letter}</b></div><div><span>Sense</span><b>${L.sense}</b></div>
       <div><span>Mazal</span><b>${L.mazal}</b><small>${L.mazalEn}</small></div><div><span>Planet</span><b>${p.tr}</b><small>${p.en}</small></div></div>
       ${src(`Letter, sense and mazal of the month: Sefer Yetzirah, Gra version 5:7-10 (other versions order the senses differently). The planet that rules each hour, in the order שצ״ם חנכ״ל: Rashi on Berachos 59b; what it brings: Shabbos 156a, where Rabbi Chanina holds the hour's mazal has effect and Rabbi Yochanan says "there is no mazal for Israel".`)}`)}
-    ${card('The hour in time', `${live ? jewishNow(x, sel, a, b) : ''}${kv('Jewish time', `${sel.hour - 1}:00 – ${sel.hour}:00 of the ${sel.isDay ? 'day' : 'night'}`)}${kv('Part of the ' + (sel.isDay ? 'day' : 'night'), partOf(sel))}${kv('Your clock', `${fmtT(x, a)} – ${fmtT(x, b)} · ${Math.round((b - a) / 60000)} min`)}${zs.map((z) => kv(esc(z.tr), fmtT(x, z.t))).join('')}`)}
+    ${card('The hour in time', `${kv('Length', `${Math.round((b - a) / 60000)} minutes<small>A twelfth of the ${sel.isDay ? 'day' : 'night'}. Today a day hour is ${Math.round(x.jd.day.hour / 60000)} minutes and a night hour ${Math.round(x.jd.night.hour / 60000)}.</small>`)}${live ? jewishNow(x, sel, a, b) : ''}${kv('Jewish time', `${sel.hour - 1}:00 – ${sel.hour}:00 of the ${sel.isDay ? 'day' : 'night'}`)}${kv('Part of the ' + (sel.isDay ? 'day' : 'night'), partOf(sel))}${kv('Your clock', `${fmtT(x, a)} – ${fmtT(x, b)}`)}${zs.map((z) => kv(esc(z.tr), fmtT(x, z.t))).join('')}`)}
 `;
 }
 
-/** Where we are inside the hour, the Jewish way: its minutes, and its 1,080 chalakim. */
+/** Where we are inside the hour: its real minutes, and its 1,080 chalakim. */
 function jewishNow(x, sel, a, b) {
-  const fr = (x.now - a) / (b - a), m = Math.floor(fr * 60), ch = Math.floor(fr * 1080) + 1;
-  return kv('Now', `${sel.hour - 1}:${String(m).padStart(2, '0')} of the ${sel.isDay ? 'day' : 'night'}<small>Minute ${m + 1} of the hour's 60 · chelek ${ch.toLocaleString()} of its 1,080, as the Rambam divides an hour (Kiddush HaChodesh 6:2)</small>`);
+  const fr = (x.now - a) / (b - a), ch = Math.floor(fr * 1080) + 1;
+  const len = Math.round((b - a) / 60000), done = Math.min(len, Math.floor((x.now - a) / 60000));
+  return kv('Now', `${done} of its ${len} minutes have passed<small>Chelek ${ch.toLocaleString()} of its 1,080, as the Rambam divides an hour (Kiddush HaChodesh 6:2)</small>`);
 }
 function partOf(sel) {
   if (!sel.isDay) return `The ${ordinal(Math.ceil(sel.hour / 4))} watch of three<small>Three watches of four hours, as Rabbi Nasan holds; Rebbi counts four (Berachos 3a)</small>`;
