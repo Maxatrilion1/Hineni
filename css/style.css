@@ -817,3 +817,13 @@ body.journeying .clock { min-height: calc(100svh - 330px - env(safe-area-inset-b
 .c-dusk { margin: 3px auto 0; max-width: 11em; font-size: 11.5px; line-height: 1.25; font-weight: 700; color: var(--accent); }
 .c-time { font-size: clamp(44px, 14vw, 64px); font-weight: 600; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .center.clock-face .c-line { margin-top: 8px; font-weight: 600; }
+
+/* Where to tap, in the journey: the gold glows when you should tap inside; the rim glows when you should tap outside */
+@keyframes goldGlow { 0%, 100% { stroke-width: 5; stroke: var(--gold); } 50% { stroke-width: 11; stroke: #f7d98a; } }
+body[data-jstep="world"] #dial .rs.now, body[data-jstep="shemitah"] #dial .rs.now, body[data-jstep="year"] #dial .rs.now,
+body[data-jstep="month"] #dial .rs.now, body[data-jstep="week"] #dial .rs.now, body[data-jstep="day"] #dial .seg.now { animation: goldGlow 1.8s ease-in-out infinite; }
+@keyframes rimGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(233, 196, 106, 0); } 50% { box-shadow: 0 0 0 14px rgba(233, 196, 106, .38); } }
+body[data-jstep="hour"] .dial-wrap::after, body[data-jstep="nest"] .dial-wrap::after { content: ''; position: absolute; inset: 7.6%; border-radius: 50%; pointer-events: none; animation: rimGlow 2s ease-in-out infinite; }
+
+/* A folded box keeps its own inside spacing, so rows that reach to the edges still fit */
+.fold > .fold-body { margin: 0; padding: 0 18px 16px; }

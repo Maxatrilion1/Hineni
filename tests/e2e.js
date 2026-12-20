@@ -25,7 +25,9 @@ const fails = [];
   // Layout: text inside its boxes, nothing wider than the screen, words inside their blocks on the dial.
   const layout = () => p.evaluate(() => {
     const bad = [];
-    const vis = (el) => el.offsetParent || el.tagName === 'svg';
+    // Check inside every fold too, as it looks when opened; then close them again.
+    const shut = [...document.querySelectorAll('#panel details:not([open])')]; shut.forEach((d) => (d.open = true));
+    const vis = (el) => (el.offsetParent || el.tagName === 'svg') && !el.closest('details:not([open]) > :not(summary)');
     document.querySelectorAll('.info *, .journey *, dialog[open] *, .top *').forEach((el) => {
       if (!vis(el)) return;
       const cs = getComputedStyle(el);
@@ -34,9 +36,10 @@ const fails = [];
     document.querySelectorAll('.pcard, .kv, .btn, .pill, .lad, .facets > div, .seals > div, .set-row, .opt, .journey').forEach((box) => {
       if (!vis(box)) return;
       const b = box.getBoundingClientRect();
-      box.querySelectorAll('*').forEach((c) => { const r = c.getBoundingClientRect(); if (r.width && r.height && (r.right > b.right + 1.5 || r.left < b.left - 1.5) && !c.closest('.ladder')) bad.push(`out of box ${box.className.split(' ')[0]}: "${(c.textContent || '').trim().slice(0, 30)}"`); });
+      box.querySelectorAll('*').forEach((c) => { if (!vis(c)) return; const r = c.getBoundingClientRect(); if (r.width && r.height && (r.right > b.right + 1.5 || r.left < b.left - 1.5) && !c.closest('.ladder')) bad.push(`out of box ${box.className.split(' ')[0]}: "${(c.textContent || '').trim().slice(0, 30)}"`); });
     });
     if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('page wider than the screen');
+    shut.forEach((d) => (d.open = false));
     return [...new Set(bad)].slice(0, 6);
   });
   const check = async (label, want, wait = 4600) => {

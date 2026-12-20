@@ -339,6 +339,7 @@ function render(dir) {
   if (!journey && view.level !== shownLevel) track(`view-${view.level}`);
   shownLevel = view.level;
   $('dialWrap').classList.toggle('not-now', !journey && lastMarker == null);
+  foldExtras();
   markSources();
   setHalos(outerRings());
   if (pendingNest) { pendingGhost = null; pendingBlock = null; nestToFace(); }
@@ -363,6 +364,26 @@ function framed(panel, title, level) {
   return out;
 }
 
+/** Below the first box and "Here I am", every titled box starts closed: one calm screen, the rest a tap away. */
+function foldExtras() {
+  if (view.mode !== 'time' || journey) return;
+  const secs = [...$('panel').children].filter((el) => el.matches('section.pcard'));
+  secs.slice(1).forEach((sec) => {
+    if (sec.classList.contains('here-box')) return;
+    const h = sec.querySelector(':scope > h3');
+    if (!h) return;
+    const d = document.createElement('details');
+    d.className = sec.className + ' fold';
+    const sum = document.createElement('summary');
+    sum.innerHTML = `<span class="fold-title">${h.innerHTML}</span>`;
+    h.remove();
+    const body = document.createElement('div');
+    body.className = 'fold-body';
+    body.append(...sec.childNodes);
+    d.append(sum, body);
+    sec.replaceWith(d);
+  });
+}
 function markSources() {
   const lad = $('panel').querySelector('.ladder'), h = lad?.querySelector('.here');
   if (h) lad.scrollLeft += h.getBoundingClientRect().left - lad.getBoundingClientRect().left - (lad.clientWidth - h.offsetWidth) / 2;
@@ -462,14 +483,14 @@ function journeyCopy(step) {
   const { hd, wd } = x, pos = hd.year % 7 || 7, mil = Math.floor(hd.year / 1000) + 1;
   const h = hourOf(Date.now(), x.nowJd), ht = hourTribe(h.hour);
   return {
-    nest: ['Time, according to Judaism', 'In Judaism, time is not a straight line but circles inside circles: the six thousand years of the world, the seven-year shemitah cycle, the year, the month, the week, the day and the hour. You stand at the center of them all.', 'Tap the rings', "Shabbos every seventh day: Bereishis 2:1–3. Shemitah every seventh year: Vayikra 25:1–7. Six thousand years: Sanhedrin 97a. The month begins with the new moon: Shemos 12:2 with Rashi."],
-    world: [`The ${ordinal(mil)} millennium`, "Our sages teach that the world runs for six thousand years, each millennium like one of the six days of creation, and the seventh is a Shabbos. We are in the sixth: the world's Friday.", 'Tap the gold to step in', "Six thousand years: Sanhedrin 97a, where the seventh millennium is called \"a day that is entirely Shabbos\". Each millennium as a day of creation: Ramban, Bereishis 2:3; Rashi, Avodah Zarah 9a."],
-    shemitah: [pos === 7 ? 'A shemitah year' : `Shemitah · year ${pos} of 7`, 'The Torah counts years in sevens. Six years the land of Israel is worked, and in the seventh, the shemitah, it rests (Vayikra 25).', 'Tap the gold to step in', "Vayikra 25:1–7. The tithes of the years of the cycle: Devarim 14:22–29; Rambam, Hilchos Ma'aser Sheni 1:1."],
-    year: [`${hd.year} · <span class="he" lang="he">${gematria(hd.year % 1000)}</span>`, 'The Jewish year follows both the moon and the sun. It begins at Rosh Hashanah, and a thirteenth month is added in some years to keep Pesach in spring. Each month is paired with one of the twelve tribes.', 'Tap the gold to step in', "Keeping Pesach in spring: \"Guard the month of spring\" (Devarim 16:1), one of the reasons for a leap month (Sanhedrin 11b). The months and the tribes, in the order the camps marched (Bamidbar 10:14–27): brought in the name of the Arizal by the Gra (on Sefer Yetzirah 5:3) and the Bnei Yissaschar."],
-    month: [`${hd.month}`, `A Jewish month begins with the new moon, Rosh Chodesh, and grows and wanes with it. This is ${hd.month}, the month of ${monthTribe(hd)}. Today is its ${ordinal(hd.day)} day.`, 'Tap the gold to step in', "\"This month shall be for you the first of the months\" (Shemos 12:2); Rashi there: Hashem showed Moshe the new moon."],
-    week: [`<span class="he" lang="he">${WEEKDAYS[wd].he}</span>`, `In Hebrew the weekdays have no names of their own, only numbers counting toward Shabbos. Today is the ${ordinal(wd + 1)} day, when Hashem made ${dayMade(wd)}.`, 'Tap the gold to step in', "The days are counted toward Shabbos: Ramban on Shemos 20:8, \"Remember the day of Shabbos\". The work of each day: Bereishis 1."],
-    day: ['Today', 'A Jewish day begins at sunset: "there was evening and there was morning." It has twelve hours of night and twelve of day. Each is a twelfth of the dark or the light, so they stretch in summer and shrink in winter. At sunset this day ends and the next one begins. The line is now.', 'Tap the gold to step in', "\"There was evening and there was morning, one day\" (Bereishis 1:5): the night comes first. Seasonal hours (sha'os zmaniyos): Hineni counts the day from sunrise to sunset, as in the Alter Rebbe's Siddur; the Magen Avraham (58:1) counts from dawn to nightfall."],
-    hour: [`The ${ordinal(h.hour)} hour · ${ht.tribe}`, "This is the hour you're in. Each hour is paired with a month and its tribe. Every circle holds the one inside it: tap the gold to step in, tap outside to step back out.", 'Tap outside the circle to step back out to today', "Each hour of the day has one of the twelve permutations of the Name (Tanya, Chinuch Katan). The tribes' flags: Bamidbar Rabbah 2:7."],
+    nest: ['Time, according to Judaism', 'In Judaism, time moves in circles inside circles. You stand at the center.', 'Tap the rings', "Shabbos every seventh day: Bereishis 2:1–3. Shemitah every seventh year: Vayikra 25:1–7. Six thousand years: Sanhedrin 97a. The month begins with the new moon: Shemos 12:2 with Rashi."],
+    world: [`The ${ordinal(mil)} millennium`, "The world's six thousand years, like the six days of creation. We're in the sixth.", 'Tap the gold to step in', "Six thousand years: Sanhedrin 97a, where the seventh millennium is called \"a day that is entirely Shabbos\". Each millennium as a day of creation: Ramban, Bereishis 2:3; Rashi, Avodah Zarah 9a."],
+    shemitah: [pos === 7 ? 'A shemitah year' : `Shemitah · year ${pos} of 7`, 'Every seventh year, the land of Israel rests.', 'Tap the gold to step in', "Vayikra 25:1–7. The tithes of the years of the cycle: Devarim 14:22–29; Rambam, Hilchos Ma'aser Sheni 1:1."],
+    year: [`${hd.year} · <span class="he" lang="he">${gematria(hd.year % 1000)}</span>`, `A year of ${(7 * hd.year + 1) % 19 < 7 ? 13 : 12} months, each paired with a tribe.`, 'Tap the gold to step in', "Keeping Pesach in spring: \"Guard the month of spring\" (Devarim 16:1), one of the reasons for a leap month (Sanhedrin 11b). The months and the tribes, in the order the camps marched (Bamidbar 10:14–27): brought in the name of the Arizal by the Gra (on Sefer Yetzirah 5:3) and the Bnei Yissaschar."],
+    month: [`${hd.month}`, `The month of ${monthTribe(hd)}. Today is its ${ordinal(hd.day)} day.`, 'Tap the gold to step in', "\"This month shall be for you the first of the months\" (Shemos 12:2); Rashi there: Hashem showed Moshe the new moon."],
+    week: [`<span class="he" lang="he">${WEEKDAYS[wd].he}</span>`, `The ${ordinal(wd + 1)} day of the week, when Hashem made ${dayMade(wd)}.`, 'Tap the gold to step in', "The days are counted toward Shabbos: Ramban on Shemos 20:8, \"Remember the day of Shabbos\". The work of each day: Bereishis 1."],
+    day: ['Today', 'Today: twelve hours of night, then twelve of day, each a twelfth of the dark or the light.', 'Tap the gold to step in', "\"There was evening and there was morning, one day\" (Bereishis 1:5): the night comes first. Seasonal hours (sha'os zmaniyos): Hineni counts the day from sunrise to sunset, as in the Alter Rebbe's Siddur; the Magen Avraham (58:1) counts from dawn to nightfall."],
+    hour: [`The ${ordinal(h.hour)} hour · ${ht.tribe}`, "The hour you're in. Every circle holds the one inside it.", 'Tap outside the circle to step back out to today', "Each hour of the day has one of the twelve permutations of the Name (Tanya, Chinuch Katan). The tribes' flags: Bamidbar Rabbah 2:7."],
   }[step];
 }
 
