@@ -822,8 +822,16 @@ body.journeying .clock { min-height: calc(100svh - 330px - env(safe-area-inset-b
 @keyframes goldGlow { 0%, 100% { stroke-width: 5; stroke: var(--gold); } 50% { stroke-width: 11; stroke: #f7d98a; } }
 body[data-jstep="world"] #dial .rs.now, body[data-jstep="shemitah"] #dial .rs.now, body[data-jstep="year"] #dial .rs.now,
 body[data-jstep="month"] #dial .rs.now, body[data-jstep="week"] #dial .rs.now, body[data-jstep="day"] #dial .seg.now { animation: goldGlow 1.8s ease-in-out infinite; }
-@keyframes rimGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(233, 196, 106, 0); } 50% { box-shadow: 0 0 0 14px rgba(233, 196, 106, .38); } }
-body[data-jstep="hour"] .dial-wrap::after, body[data-jstep="nest"] .dial-wrap::after { content: ''; position: absolute; inset: 7.6%; border-radius: 50%; pointer-events: none; animation: rimGlow 2s ease-in-out infinite; }
+@keyframes tapPulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+/* Tap inside: the whole face of the circle glows */
+body[data-jstep="nest"] .dial-wrap::after, body[data-jstep="world"] .dial-wrap::after, body[data-jstep="shemitah"] .dial-wrap::after, body[data-jstep="year"] .dial-wrap::after,
+body[data-jstep="month"] .dial-wrap::after, body[data-jstep="week"] .dial-wrap::after, body[data-jstep="day"] .dial-wrap::after {
+  content: ''; position: absolute; inset: 7.6%; border-radius: 50%; pointer-events: none; z-index: 3;
+  background: radial-gradient(circle, rgba(240, 205, 120, .26) 0%, rgba(240, 205, 120, .55) 100%); animation: tapPulse 2s ease-in-out infinite; }
+/* Tap outside: everything around the circle glows, the circle itself stays clear */
+body[data-jstep="hour"] .dial-wrap::after {
+  content: ''; position: absolute; inset: 7.6%; border-radius: 50%; pointer-events: none; z-index: 1;
+  box-shadow: 0 0 0 150vmax rgba(240, 205, 120, .4); animation: tapPulse 2s ease-in-out infinite; }
 
 /* A folded box keeps its own inside spacing, so rows that reach to the edges still fit */
 .fold > .fold-body { margin: 0; padding: 0 18px 16px; }
