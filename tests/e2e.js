@@ -60,7 +60,15 @@ const fails = [];
     await tap('#dial .rs.now'); await check(`journey: ${step}`, { step, level });
   }
   await tap('#dial .seg.now'); await check('journey: hour', { step: 'hour', level: 'hour' });
+  await tap('#centerBtn'); await p.waitForTimeout(600);
+  const red = await p.evaluate(() => document.getElementById('wrongFx')?.className);
+  await check('wrong tap: stays, red', { step: 'hour', level: 'hour' }, 800);
+  if (red !== 'wrong-in') fails.push('wrong tap: no red glow');
   await outside(); await check('journey ends: today', { level: 'day', journey: false }, 6500);
+  const welcomed = await p.evaluate(() => !!document.querySelector('.welcome'));
+  if (!welcomed) fails.push('no welcome card at the end of the journey');
+  console.log('welcome card'.padEnd(22), welcomed ? 'ok' : 'FAIL');
+  if (welcomed) { await tap('.welcome [data-w="ok"]'); await p.waitForTimeout(300); }
   // The app itself
   await tap('#centerBtn'); await check('tap middle: hour', { level: 'hour' });
   await outside(); await check('tap outside: day', { level: 'day' });
@@ -82,10 +90,10 @@ const fails = [];
   await p.evaluate(() => document.querySelectorAll('.get').forEach((d) => (d.open = true)));
   await tap('#copyWidget'); await p.waitForTimeout(1000);
   const clip = await p.evaluate(() => navigator.clipboard.readText().then((t) => t.length));
-  if (clip < 5000) fails.push('copy widget: clipboard empty');
+  if (clip < 500) fails.push('copy widget: clipboard empty');
   const setLay = await layout(); if (setLay.length) fails.push('settings LAYOUT: ' + setLay.join(' | '));
   await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-settings.png` });
-  console.log('settings'.padEnd(22), ver === 2 && clip > 5000 ? 'ok' : 'FAIL', `(widget copied: ${clip} characters)`);
+  console.log('settings'.padEnd(22), ver === 2 && clip > 500 ? 'ok' : 'FAIL', `(widget copied: ${clip} characters)`);
   await tap('#donateBtn'); await p.waitForTimeout(600);
   const zelle = await p.evaluate(() => navigator.clipboard.readText());
   if (zelle !== '4348823721') fails.push('donate: number not copied');

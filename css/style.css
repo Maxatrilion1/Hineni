@@ -822,7 +822,7 @@ body.journeying .clock { min-height: calc(100svh - 330px - env(safe-area-inset-b
 @keyframes goldGlow { 0%, 100% { stroke-width: 5; stroke: var(--gold); } 50% { stroke-width: 11; stroke: #f7d98a; } }
 body[data-jstep="world"] #dial .rs.now, body[data-jstep="shemitah"] #dial .rs.now, body[data-jstep="year"] #dial .rs.now,
 body[data-jstep="month"] #dial .rs.now, body[data-jstep="week"] #dial .rs.now, body[data-jstep="day"] #dial .seg.now { animation: goldGlow 1.8s ease-in-out infinite; }
-@keyframes tapPulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@keyframes tapPulse { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 /* Tap inside: the whole face of the circle glows */
 body[data-jstep="nest"] .dial-wrap::after, body[data-jstep="world"] .dial-wrap::after, body[data-jstep="shemitah"] .dial-wrap::after, body[data-jstep="year"] .dial-wrap::after,
 body[data-jstep="month"] .dial-wrap::after, body[data-jstep="week"] .dial-wrap::after, body[data-jstep="day"] .dial-wrap::after {
@@ -835,3 +835,14 @@ body[data-jstep="hour"] .dial-wrap::after {
 
 /* A folded box keeps its own inside spacing, so rows that reach to the edges still fit */
 .fold > .fold-body { margin: 0; padding: 0 18px 16px; }
+
+/* A tap in the wrong place: a short red glow there */
+#wrongFx { position: absolute; inset: 7.6%; border-radius: 50%; pointer-events: none; z-index: 4; opacity: 0; }
+#wrongFx.wrong-in { background: radial-gradient(circle, rgba(214, 72, 60, .25) 0%, rgba(214, 72, 60, .55) 100%); animation: wrongFlash .9s ease-out; }
+#wrongFx.wrong-out { box-shadow: 0 0 0 150vmax rgba(214, 72, 60, .32); animation: wrongFlash .9s ease-out; }
+@keyframes wrongFlash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+/* The end of the journey */
+.welcome { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; width: min(calc(100% - 32px), 440px); padding: 18px 20px; border-radius: var(--radius); background: var(--solid); border: 1px solid color-mix(in srgb, var(--gold) 50%, var(--line)); box-shadow: 0 18px 40px rgba(0,0,0,.25); text-align: center; animation: pop .5s cubic-bezier(.2,.8,.2,1); }
+.welcome b { font-family: var(--he); font-size: 20px; color: var(--accent); }
+.welcome p { margin: 6px 0 12px; font-size: 14.5px; line-height: 1.5; }
+.welcome-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }

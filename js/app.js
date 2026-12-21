@@ -618,7 +618,7 @@ function endJourney() {
   document.body.classList.remove('journeying');
   delete document.body.dataset.jstep;
   setTimeout(() => document.body.classList.remove('arriving'), 4200);
-  setTimeout(() => hint('hint.out', 'Tap outside the circle to explore'), 4600);
+  setTimeout(showWelcome, 4300);
   Object.assign(view, { mode: 'time', level: 'day', focus: Date.now(), follow: true });
   render('out');
   const r1 = wrap.getBoundingClientRect(), k = r0.width / r1.width;
@@ -629,6 +629,31 @@ function endJourney() {
 }
 
 /** One action moves the journey on: 'outer' (the outer ring), 'middle', 'outside', or 'hour' (a block of the day). */
+/** A tap in the wrong place: a short red glow there, and nothing happens. */
+/** After the journey: it's yours now, and how to keep it on your phone. */
+function showWelcome() {
+  if (store.get('welcomed')) return hint('hint.out', 'Tap outside the circle to explore');
+  store.set('welcomed', true);
+  const c = document.createElement('div');
+  c.className = 'welcome';
+  c.innerHTML = `<b>That's the journey.</b><p>From now on Hineni opens on today: the hour you're in, and when the day ends. Tap inside to go deeper, outside to step back.</p>
+    <div class="welcome-btns"><button type="button" class="btn" data-w="keep">Keep it on my phone</button><button type="button" class="btn ghost" data-w="ok">Got it</button></div>`;
+  document.body.appendChild(c);
+  c.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-w]'); if (!b) return;
+    c.remove();
+    if (b.dataset.w === 'keep') { track('welcome-keep'); renderVer(); renderGet(); $('setDlg').showModal(); document.querySelectorAll('.get').forEach((d) => (d.open = true)); $('setDlg').querySelector('.get')?.scrollIntoView({ block: 'start' }); }
+  });
+}
+function wrongTap(where) {
+  const w = $('dialWrap');
+  let fx = $('wrongFx');
+  if (!fx) { fx = document.createElement('div'); fx.id = 'wrongFx'; w.appendChild(fx); }
+  fx.className = '';
+  void fx.offsetWidth;
+  fx.className = `wrong-${where}`;
+  $('jTap').classList.remove('nudge'); void $('jTap').offsetWidth; $('jTap').classList.add('nudge');
+}
 function journeyDo(action, arg) {
   settle();
   const st = journey.step;
@@ -642,7 +667,9 @@ function journeyDo(action, arg) {
     const next = { world: ['shemitah', 'shemitah'], shemitah: ['year', 'year'], year: ['month', 'month'], month: ['week', 'week'], week: ['day', 'day'] }[st];
     if (next) return move(next[0], next[1], 'in');
   }
-  if (st === 'hour' && (action === 'outside' || action === 'middle')) return endJourney();
+  if (st === 'hour' && action === 'outside') return endJourney();
+  if (st === 'hour' && action === 'middle') return wrongTap('in');   // the outside is glowing: a tap inside does nothing
+  if (action === 'outside') return wrongTap('out');                  // the inside is glowing: a tap outside does nothing
   if (st === 'day' && (action === 'hour' || action === 'middle')) return move('hour', 'hour', 'in', arg ?? Date.now());
   // Anything else: a gentle nudge toward the right place.
   $('jTap').classList.remove('nudge'); void $('jTap').offsetWidth; $('jTap').classList.add('nudge');
@@ -809,7 +836,7 @@ function initVer() {
 
 // ---------- Get Hineni: simple steps for the device in your hand ----------
 const SITE_URL = 'https://maxatrilion1.github.io/Hineni/';
-const WIDGET_RAW = 'https://raw.githubusercontent.com/Maxatrilion1/Hineni/main/widget/hineni-widget.js';
+const WIDGET_RAW = 'https://raw.githubusercontent.com/Maxatrilion1/Hineni/main/widget/hineni-loader.js';
 function device() {
   const ua = navigator.userAgent;
   if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
@@ -834,7 +861,7 @@ function renderGet() {
     $('copyMsg').textContent = 'Copying…';
     track('copy-widget');
     try {
-      let r = await fetch('widget/hineni-widget.js').catch(() => null);
+      let r = await fetch('widget/hineni-loader.js').catch(() => null);
       if (!r || !r.ok) r = await fetch(WIDGET_RAW);
       await navigator.clipboard.writeText(await r.text());
       $('copyMsg').textContent = 'Copied. Now paste it into Scriptable.';
