@@ -5,6 +5,7 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 import { paintSky } from './sky.js';
 import { intro } from './intro.js';
 import { art } from './art.js';
+import { soundOn, soundOff } from './sound.js';
 import { DAYS } from './lore.js';
 import { monthLore } from './hebrew.js';
 import { src, ladder, RENDER, LEVELS, context, hourTribe, ordinal, scales, weekView, monthView, yearView, shemitahView, worldView, hourView, spaceView, dayPanel } from './levels.js';
@@ -266,6 +267,7 @@ function nestToFace() {
 }
 
 function renderVer() {
+  $('snd').innerHTML = [['on', 'On'], ['off', 'Off']].map(([k, t]) => `<button type="button" data-snd="${k}" class="${(prefs.sound !== false) === (k === 'on') ? 'on' : ''}">${t}</button>`).join('');
   $('ver').innerHTML = [['clean', 'Clean'], ['detailed', 'Detailed']].map(([k, t]) => `<button type="button" data-ver="${k}" class="${prefs.view === k ? 'on' : ''}">${t}</button>`).join('');
 }
 
@@ -985,6 +987,15 @@ if (!store.get('journeyDone')) startJourney(); else render();
 requestAnimationFrame(() => setTimeout(() => document.documentElement.classList.remove('preload'), 50));
 setInterval(tick, 1000);
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && tick());
+// The soundtrack: on unless turned off; it can only start after a tap, and rests while Hineni is out of sight.
+const wantSound = () => prefs.sound !== false && document.visibilityState === 'visible';
+document.addEventListener('pointerdown', () => wantSound() && soundOn(), true);
+document.addEventListener('visibilitychange', () => (wantSound() ? soundOn() : soundOff()));
+$('snd').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-snd]'); if (!b) return;
+  prefs.sound = b.dataset.snd === 'on'; store.set('prefs', prefs); track(`sound-${b.dataset.snd}`);
+  prefs.sound ? soundOn() : soundOff(); renderVer();
+});
 locationOnLoad();
 
 // Updates: when a new version is published, switch to it straight away (only for returning visitors, not on a first visit).
