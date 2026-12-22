@@ -74,28 +74,37 @@
 
 
   <dialog id="setDlg" class="sheet">
-    <div class="sheet-head"><h2>Settings</h2><button id="setClose" class="pill" type="button">Done</button></div>
-    <button id="replayJourney" class="btn wide journey-btn" type="button">✦ Start the journey again</button>
-    <p class="fine tight center-t">Walk through the circles of time from the outside in, as on your first visit.</p>
-    <div class="set-group">
-      <h3>Where you are</h3>
-      <button id="locBtn" class="set-row" type="button"><span class="nest-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></span><span><b id="locName">…</b><small>Jewish time follows the sun where you stand. Tap to change.</small></span></button>
+    <div class="sheet-head"><button id="setBack" class="pill" type="button" hidden>‹ Back</button><h2 id="setTitle">Settings</h2><button id="setClose" class="pill" type="button">Done</button></div>
+    <div class="pg" data-pg="main">
+      <button id="replayJourney" class="btn wide journey-btn" type="button">✦ Start the journey again</button>
+      <p class="fine tight center-t">Walk through the circles of time from the outside in, as on your first visit.</p>
+      <div class="set-group">
+        <h3>Where you are</h3>
+        <button id="locBtn" class="set-row" type="button"><span class="nest-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></span><span><b id="locName">…</b><small>Jewish time follows the sun where you stand. Tap to change.</small></span></button>
+      </div>
+      <div class="set-group">
+        <h3>The clock</h3>
+        <div class="opt"><span><b>View</b><small>Detailed shows the bigger circles of time around the clock. Clean shows the clock alone.</small></span><nav id="ver" class="ver" aria-label="Clean or detailed"></nav></div>
+      </div>
+      <div class="set-group">
+        <h3>Get Hineni</h3>
+        <button class="set-row go" type="button" data-go="get"><span><b>Keep it on your phone</b><small>On your home screen, as a widget, or on your lock screen.</small></span></button>
+      </div>
+      <div class="credit-box">
+        <p class="credit">A project of Moshe Fehler</p>
+        <button id="donateBtn" class="btn donate-btn" type="button">Support Hineni</button>
+        <p id="donateMsg" class="fine tight center-t">Zelle: 434-882-3721</p>
+      </div>
     </div>
-    <div class="set-group">
-      <h3>The clock</h3>
-      <div class="opt"><span><b>View</b><small>Detailed shows the bigger circles of time around the clock. Clean shows the clock alone.</small></span><nav id="ver" class="ver" aria-label="Clean or detailed"></nav></div>
-      <div class="opt"><span><b>Middle of the clock</b><small>The Jewish hour with its tribe, or your ordinary time like a watch.</small></span><nav id="face" class="ver" aria-label="Middle of the clock"></nav></div>
+    <div class="pg" data-pg="get" hidden>
+      <p class="lore-p">Choose where you'd like Hineni.</p>
+      <button class="set-row go" type="button" data-go="app"><span><b>Home screen app</b><small>Hineni as an app, one tap away.</small></span></button>
+      <button class="set-row go" type="button" data-go="widget-home"><span><b>Home screen widget</b><small>The hour you're in, always showing.</small></span></button>
+      <button class="set-row go" type="button" data-go="widget-lock"><span><b>iPhone lock screen</b><small>The hour you're in, under the time.</small></span></button>
     </div>
-    <div class="set-group">
-      <h3>Get Hineni</h3>
-      <details class="get"><summary><b>On your home screen</b><small>Hineni as an app, one tap away.</small></summary><div id="getApp"></div></details>
-      <details class="get"><summary><b>As a widget</b><small>The hour you're in, on your home screen or lock screen.</small></summary><div id="getWidget"></div></details>
-    </div>
-    <div class="credit-box">
-      <p class="credit">A project of Moshe Fehler</p>
-      <button id="donateBtn" class="btn donate-btn" type="button">Support Hineni</button>
-      <p id="donateMsg" class="fine tight center-t">Zelle: 434-882-3721</p>
-    </div>
+    <div class="pg" data-pg="app" hidden><div id="getApp"></div></div>
+    <div class="pg" data-pg="widget-home" hidden><div id="getWidgetHome"></div></div>
+    <div class="pg" data-pg="widget-lock" hidden><div id="getWidgetLock"></div></div>
   </dialog>
 
   <script type="module" src="js/app.js"></script>

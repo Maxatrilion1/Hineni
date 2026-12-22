@@ -68,7 +68,29 @@ const fails = [];
   const welcomed = await p.evaluate(() => !!document.querySelector('.welcome'));
   if (!welcomed) fails.push('no welcome card at the end of the journey');
   console.log('welcome card'.padEnd(22), welcomed ? 'ok' : 'FAIL');
-  if (welcomed) { await tap('.welcome [data-w="ok"]'); await p.waitForTimeout(300); }
+  if (welcomed) {
+    // "Keep it on my phone" opens its own page in Settings, each way has its page, Back walks back to Settings
+    await tap('.welcome [data-w="keep"]'); await p.waitForTimeout(600);
+    const pg = () => p.evaluate(() => document.getElementById('setDlg').open && document.querySelector('#setDlg .pg:not([hidden])')?.dataset.pg);
+    const seen = [await pg()];
+    for (const w of ['app', 'widget-home', 'widget-lock']) {
+      await tap(`#setDlg .pg[data-pg="get"] [data-go="${w}"]`); await p.waitForTimeout(500); seen.push(await pg());
+      const lay = await layout(); if (lay.length) fails.push(`${w} LAYOUT: ` + lay.join(' | '));
+      await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-get-${w}.png` });
+      if (w === 'widget-lock') {
+        await tap('#setDlg .pg[data-pg="widget-lock"] .copy-widget'); await p.waitForTimeout(1000);
+        const clip = await p.evaluate(() => navigator.clipboard.readText().then((t) => t.length));
+        if (clip < 500) fails.push('copy widget: clipboard empty');
+        console.log('copy widget'.padEnd(22), clip > 500 ? 'ok' : 'FAIL', `(${clip} characters)`);
+      }
+      await tap('#setBack'); await p.waitForTimeout(400); seen.push(await pg());
+    }
+    await tap('#setBack'); await p.waitForTimeout(400); seen.push(await pg());
+    const want = 'get,app,get,widget-home,get,widget-lock,get,main';
+    if (seen.join() !== want) fails.push(`get pages: ${seen.join()} (want ${want})`);
+    console.log('keep it on my phone'.padEnd(22), seen.join() === want ? 'ok' : 'FAIL', seen.join(' > '));
+    await tap('#setClose'); await p.waitForTimeout(300);
+  }
   // The app itself
   await tap('#centerBtn'); await check('tap middle: hour', { level: 'hour' });
   await outside(); await check('tap outside: day', { level: 'day' });
@@ -87,13 +109,9 @@ const fails = [];
   const ver = await p.evaluate(() => document.querySelectorAll('#ver button').length);
   if (ver !== 2) fails.push('settings: Clean/Detailed missing');
   await tap('.ver [data-ver="clean"]'); await p.waitForTimeout(500);
-  await p.evaluate(() => document.querySelectorAll('.get').forEach((d) => (d.open = true)));
-  await tap('#copyWidget'); await p.waitForTimeout(1000);
-  const clip = await p.evaluate(() => navigator.clipboard.readText().then((t) => t.length));
-  if (clip < 500) fails.push('copy widget: clipboard empty');
   const setLay = await layout(); if (setLay.length) fails.push('settings LAYOUT: ' + setLay.join(' | '));
   await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-settings.png` });
-  console.log('settings'.padEnd(22), ver === 2 && clip > 500 ? 'ok' : 'FAIL', `(widget copied: ${clip} characters)`);
+  console.log('settings'.padEnd(22), ver === 2 ? 'ok' : 'FAIL');
   await tap('#donateBtn'); await p.waitForTimeout(600);
   const zelle = await p.evaluate(() => navigator.clipboard.readText());
   if (zelle !== '4348823721') fails.push('donate: number not copied');

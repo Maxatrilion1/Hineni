@@ -265,11 +265,7 @@ function nestToFace() {
   setTimeout(() => g.remove(), T + 50);
 }
 
-function renderFace() {
-  $('face').innerHTML = [['jewish', 'Jewish hour'], ['clock', 'Your time']].map(([k, t]) => `<button type="button" data-face="${k}" class="${(prefs.face || 'jewish') === k ? 'on' : ''}">${t}</button>`).join('');
-}
 function renderVer() {
-  renderFace();
   $('ver').innerHTML = [['clean', 'Clean'], ['detailed', 'Detailed']].map(([k, t]) => `<button type="button" data-ver="${k}" class="${prefs.view === k ? 'on' : ''}">${t}</button>`).join('');
 }
 
@@ -428,11 +424,7 @@ function updateDay(now) {
   // In the last hour before sunset, the middle says what begins at sunset.
   const toSunset = jd.day.shkiah - now, nextName = wd === 5 ? 'Shabbos' : `The ${ordinal((wd + 1) % 7 + 1)} day`;
   const dusk = live && toSunset > 0 && toSunset < 3600000 ? `<span class="c-dusk">${nextName} begins at ${fmt(jd.day.shkiah)}</span>` : '';
-  const clockFace = prefs.face === 'clock';
-  $('centerBtn').classList.toggle('clock-face', live && clockFace);
-  $('centerBtn').innerHTML = live && clockFace
-    ? `<span class="c-time">${fmt(now).replace(/\s?[AP]M$/i, '')}</span><span class="c-line">${ordinal(h.hour)} hour of the ${h.isDay ? 'day' : 'night'}</span><span class="c-sub">the hour of ${ht.tribe}</span>${dusk}`
-    : live
+  $('centerBtn').innerHTML = live
     ? `<span class="c-art">${art(ht.t.icon, 58)}</span><span class="c-big">${ordinal(h.hour)} hour</span><span class="c-line">of the ${h.isDay ? 'day' : 'night'} · the hour of ${ht.tribe}</span>${dusk || `<span class="c-sub civil-now">(${fmt(now)})</span>`}`
     : `<span class="c-art">${art(x.jd.info.wd >= 0 ? ['light','firmament','plants','lights','fishbirds','man','candles'][wd] : 'globe', 58)}</span><span class="c-line">${WEEKDAYS[wd].en}</span><span class="c-sub">Tap an hour to step inside</span>`;
   if (live) {
@@ -642,7 +634,7 @@ function showWelcome() {
   c.addEventListener('click', (e) => {
     const b = e.target.closest('[data-w]'); if (!b) return;
     c.remove();
-    if (b.dataset.w === 'keep') { track('welcome-keep'); renderVer(); renderGet(); $('setDlg').showModal(); document.querySelectorAll('.get').forEach((d) => (d.open = true)); $('setDlg').querySelector('.get')?.scrollIntoView({ block: 'start' }); }
+    if (b.dataset.w === 'keep') { track('welcome-keep'); openSettings('get'); }
   });
 }
 function wrongTap(where) {
@@ -816,14 +808,6 @@ async function locationOnLoad() {
   }
 }
 
-function initFace() {
-  $('face').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-face]');
-    if (!b || b.dataset.face === (prefs.face || 'jewish')) return;
-    prefs.face = b.dataset.face; store.set('prefs', prefs); track(`face-${prefs.face}`);
-    render();
-  });
-}
 function initVer() {
   $('ver').addEventListener('click', (e) => {
     const b = e.target.closest('[data-ver]');
@@ -844,36 +828,61 @@ function device() {
   return 'computer';
 }
 const steps = (list) => `<ol class="steps">${list.map((t) => `<li>${t}</li>`).join('')}</ol>`;
+const SCRIPTABLE = ['Install the free app <a href="https://apps.apple.com/app/scriptable/id1405459188">Scriptable</a>.', 'Tap <b>Copy the widget</b> below.', 'Open Scriptable, tap <b>+</b>, paste, and name it <b>Hineni</b>. Tap ▶ once so it learns where you are.'];
+const UPDATES = '<p class="fine">You only set this up once. The widget updates itself: when Hineni improves, your widget picks it up the next time it refreshes while you\'re online. Offline, it keeps showing the hour from the last version it saved.</p>';
+const COPY = '<button type="button" class="btn wide copy-widget">Copy the widget</button><p class="fine tight copy-msg"></p>';
 function renderGet() {
   const d = device();
   $('getApp').innerHTML = {
     ios: steps(['Open Hineni in <b>Safari</b>.', 'Tap the <b>Share</b> button.', 'Tap <b>Add to Home Screen</b>, then <b>Add</b>.']),
     android: steps(['Open Hineni in <b>Chrome</b>.', 'Tap the <b>⋮</b> menu.', 'Tap <b>Add to Home screen</b> or <b>Install app</b>.']),
     computer: steps(['Open Hineni in <b>Chrome</b> or <b>Edge</b>.', 'Click the <b>install</b> icon at the right end of the address bar.']),
-  }[d] + `<p class="fine">Hineni's address: <a href="${SITE_URL}">${SITE_URL.replace('https://', '')}</a></p>`;
-  $('getWidget').innerHTML = {
-    ios: steps(['Install the free app <a href="https://apps.apple.com/app/scriptable/id1405459188">Scriptable</a>.', 'Tap <b>Copy the widget</b> below.', 'In Scriptable, tap <b>+</b>, paste, and name it <b>Hineni</b>. Tap ▶ once so it learns where you are.', 'Long-press your home screen, tap <b>+</b>, add a <b>Scriptable</b> widget, tap it and choose <b>Script: Hineni</b>. On the lock screen: Customize → add Scriptable.'])
-      + `<button type="button" id="copyWidget" class="btn wide">Copy the widget</button><p id="copyMsg" class="fine tight"></p>`,
-    android: `<p class="lore-p">An Android widget is coming. For now, put Hineni on your home screen as an app (above).</p>`,
-    computer: `<p class="lore-p">Widgets are for phones. Open this page on your iPhone to set one up.</p>`,
-  }[d];
-  $('copyWidget')?.addEventListener('click', async () => {
-    $('copyMsg').textContent = 'Copying…';
+  }[d] + `<p class="fine">It always opens the newest Hineni by itself. Address: <a href="${SITE_URL}">${SITE_URL.replace('https://', '')}</a></p>`;
+  const other = d === 'android' ? '<p class="lore-p">An Android widget is coming. For now, put Hineni on your home screen as an app.</p>'
+    : '<p class="lore-p">Widgets are set up on an iPhone. Open this page on your iPhone to add one.</p>';
+  $('getWidgetHome').innerHTML = d !== 'ios' ? other : steps([...SCRIPTABLE,
+    'Long-press an empty spot on your home screen and tap <b>Edit</b> → <b>Add Widget</b>.',
+    'Find <b>Scriptable</b>, pick a size, and tap <b>Add Widget</b>.',
+    'Tap the new widget, set <b>Script</b> to <b>Hineni</b>, and tap outside to finish.']) + COPY + UPDATES;
+  $('getWidgetLock').innerHTML = d !== 'ios' ? other : steps([...SCRIPTABLE,
+    'Long-press your lock screen and tap <b>Customize</b> → <b>Lock Screen</b>.',
+    'Tap the widget area under the time and choose <b>Scriptable</b>. The small circle shows the hour and its tribe; the wide one adds the day and the hour\'s length.',
+    'Tap the widget you added, set <b>Script</b> to <b>Hineni</b>, then tap <b>Done</b>.']) + COPY + UPDATES;
+  document.querySelectorAll('#setDlg .copy-widget').forEach((btn) => btn.addEventListener('click', async () => {
+    const msg = btn.nextElementSibling;
+    msg.textContent = 'Copying…';
     track('copy-widget');
     try {
       let r = await fetch('widget/hineni-loader.js').catch(() => null);
       if (!r || !r.ok) r = await fetch(WIDGET_RAW);
       await navigator.clipboard.writeText(await r.text());
-      $('copyMsg').textContent = 'Copied. Now paste it into Scriptable.';
+      msg.textContent = 'Copied. Now paste it into Scriptable.';
     } catch {
-      $('copyMsg').innerHTML = `Couldn't copy here. Open <a href="${WIDGET_RAW}">the widget code</a> and copy it from there.`;
+      msg.innerHTML = `Couldn't copy here. Open <a href="${WIDGET_RAW}">the widget code</a> and copy it from there.`;
     }
-  });
+  }));
 }
 
+// Settings has pages: the main list, "Keep it on your phone", and one page for each way.
+const PAGES = { main: ['Settings'], get: ['Keep it on your phone', 'main'], app: ['Home screen app', 'get'], 'widget-home': ['Home screen widget', 'get'], 'widget-lock': ['Lock screen widget', 'get'] };
+let setPg = 'main';
+function showPg(name) {
+  setPg = name;
+  document.querySelectorAll('#setDlg .pg').forEach((el) => (el.hidden = el.dataset.pg !== name));
+  $('setTitle').textContent = PAGES[name][0];
+  $('setBack').hidden = name === 'main';
+  $('setDlg').scrollTop = 0;
+  if (name !== 'main') track(`get-${name}`);
+}
+function openSettings(pg = 'main') {
+  renderVer(); renderGet(); showPg(pg);
+  if (!$('setDlg').open) $('setDlg').showModal();
+}
 function initSettings() {
-  $('setBtn').addEventListener('click', () => { track('settings'); renderVer(); renderGet(); $('setDlg').showModal(); });
+  $('setBtn').addEventListener('click', () => { track('settings'); openSettings(); });
   $('setClose').addEventListener('click', () => $('setDlg').close());
+  $('setBack').addEventListener('click', () => showPg(PAGES[setPg][1]));
+  $('setDlg').addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) showPg(g.dataset.go); });
 }
 
 // ---------- Events ----------
@@ -912,7 +921,6 @@ function onChild(e) {
 initLocation();
 initSettings();
 initVer();
-initFace();
 $('dial').addEventListener('click', onChild);
 $('panel').addEventListener('click', onChild);
 document.addEventListener('click', (e) => {

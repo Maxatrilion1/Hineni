@@ -771,15 +771,7 @@ body[data-jstep="month"] #dial .rs.now, body[data-jstep="week"] #dial .rs.now { 
 .ring-ghost *, .halos-ghost *, .morph, .fly { pointer-events: none !important; }
 
 /* Get Hineni */
-.get { border-bottom: 1px solid var(--line); padding: 12px 0; }
-.get summary { list-style: none; cursor: pointer; display: grid; gap: 2px; }
-.get summary::-webkit-details-marker { display: none; }
-.get summary small { color: var(--muted); font-size: 12.5px; }
-.get summary b::after { content: ' ›'; color: var(--muted); }
-.get[open] summary b::after { content: ' ⌄'; }
 .steps { margin: 10px 0 6px; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.45; }
-.get .btn { margin-top: 6px; }
-.get a { color: var(--accent); }
 .credit { margin: 14px 0 2px; text-align: center; font-family: var(--he); font-size: 14px; color: var(--muted); }
 
 /* The journey: the top waits until you arrive, and the circle sits centred in the space above the card */
@@ -815,8 +807,6 @@ body.journeying .clock { min-height: calc(100svh - 330px - env(safe-area-inset-b
 
 /* The middle of the clock: what begins at sunset, and the watch face */
 .c-dusk { margin: 3px auto 0; max-width: 11em; font-size: 11.5px; line-height: 1.25; font-weight: 700; color: var(--accent); }
-.c-time { font-size: clamp(44px, 14vw, 64px); font-weight: 600; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--ink); }
-.center.clock-face .c-line { margin-top: 8px; font-weight: 600; }
 
 /* Where to tap, in the journey: the gold glows when you should tap inside; the rim glows when you should tap outside */
 @keyframes goldGlow { 0%, 100% { stroke-width: 5; stroke: var(--gold); } 50% { stroke-width: 11; stroke: #f7d98a; } }
@@ -846,3 +836,12 @@ body[data-jstep="hour"] .dial-wrap::after {
 .welcome b { font-family: var(--he); font-size: 20px; color: var(--accent); }
 .welcome p { margin: 6px 0 12px; font-size: 14.5px; line-height: 1.5; }
 .welcome-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+/* Settings pages */
+.pg:not([hidden]) { animation: pgIn .35s ease both; }
+@keyframes pgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.pg a { color: var(--accent); }
+.pg .btn { margin-top: 6px; }
+.set-row.go > span:last-child { flex: 1; }
+.set-row.go::after { content: '›'; color: var(--muted); font-size: 22px; line-height: 1; }
+.sheet-head #setBack { margin-right: 8px; }
+.sheet-head #setTitle { flex: 1; text-align: center; font-size: 17px; line-height: 1.25; }
